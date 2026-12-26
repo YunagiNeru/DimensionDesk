@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="DimensionDeskの要件案、Windowsでの制約と調査結果、並列操作の受入試験を示す。"><title>DimensionDesk｜要件定義案</title>
+<style>
+:root {
+  color-scheme: light;
+  --font-display: "Bahnschrift", "Arial Narrow", ui-sans-serif, sans-serif;
+  --font-body: "Aptos", "Segoe UI", "Yu Gothic UI", "Yu Gothic", ui-sans-serif, sans-serif;
+  --font-mono: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+
+  --color-paper: oklch(97.5% 0.009 258);
+  --color-paper-raised: oklch(99% 0.006 258);
+  --color-paper-subtle: oklch(94.5% 0.014 258);
+  --color-ink: oklch(19% 0.025 258);
+  --color-ink-soft: oklch(37% 0.028 258);
+  --color-muted: oklch(49% 0.025 258);
+  --color-rule: oklch(82% 0.022 258);
+  --color-rule-strong: oklch(67% 0.035 258);
+  --color-accent: oklch(52% 0.19 258);
+  --color-accent-strong: oklch(42% 0.18 258);
+  --color-accent-soft: oklch(92% 0.045 258);
+  --color-focus: oklch(56% 0.2 258);
+  --color-positive: oklch(42% 0.11 151);
+  --color-positive-soft: oklch(93% 0.035 151);
+  --color-warning: oklch(47% 0.105 76);
+  --color-warning-soft: oklch(94% 0.045 76);
+  --color-danger: oklch(44% 0.16 28);
+  --color-danger-soft: oklch(93% 0.045 28);
+  --color-shadow: oklch(19% 0.025 258 / 0.09);
+
+  --space-3xs: 0.125rem;
+  --space-2xs: 0.25rem;
+  --space-xs: 0.5rem;
+  --space-sm: 0.75rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --space-2xl: 4rem;
+  --space-3xl: 6rem;
+  --space-4xl: 9rem;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-md: 1.25rem;
+  --text-lg: 1.5625rem;
+  --text-xl: 1.953rem;
+  --text-2xl: 2.441rem;
+  --text-3xl: 3.052rem;
+  --text-display: clamp(2.45rem, 5vw + 0.5rem, 5.25rem);
+
+  --leading-display: 1.08;
+  --leading-heading: 1.2;
+  --leading-body: 1.65;
+  --measure: 72ch;
+  --page-max: 96rem;
+  --rail-width: 12rem;
+
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --border-hairline: 0.0625rem;
+  --border-strong: 0.125rem;
+  --shadow-whisper: 0 0.125rem 0.5rem var(--color-shadow);
+}
+
+
+/* Hallmark · macrostructure: Map / Diagram · genre: modern-minimal · theme: adapted Cobalt · nav: N3 · footer: Ft2 */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  text-rendering: optimizeLegibility;
+}
+img, svg { display: block; max-width: 100%; }
+a { color: var(--color-accent-strong); text-decoration-thickness: var(--border-hairline); text-underline-offset: var(--space-2xs); }
+a:hover { color: var(--color-accent); }
+a:focus-visible, summary:focus-visible { outline: var(--border-strong) solid var(--color-focus); outline-offset: var(--space-2xs); }
+code, kbd, samp { font-family: var(--font-mono); font-size: .92em; font-variant-numeric: tabular-nums; }
+code { padding: var(--space-3xs) var(--space-2xs); background: var(--color-paper-subtle); border-radius: var(--radius-xs); }
+pre { margin: 0; padding: var(--space-lg); overflow: auto; background: var(--color-ink); color: var(--color-paper-raised); border-radius: var(--radius-sm); font: var(--text-sm)/1.6 var(--font-mono); tab-size: 2; }
+h1, h2, h3, h4 { margin: 0; min-width: 0; font-family: var(--font-display); font-style: normal; line-height: var(--leading-heading); letter-spacing: -.025em; overflow-wrap: anywhere; }
+h1 { max-width: 13ch; font-size: var(--text-display); line-height: var(--leading-display); }
+h2 { max-width: 26ch; font-size: clamp(var(--text-xl), 4vw, var(--text-3xl)); }
+h3 { font-size: var(--text-lg); }
+h4 { font-size: var(--text-md); }
+p, ul, ol, dl { margin: 0; }
+ul, ol { padding-inline-start: var(--space-lg); }
+li + li { margin-block-start: var(--space-xs); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+caption { padding-block-end: var(--space-sm); color: var(--color-ink-soft); font-weight: 700; text-align: start; }
+th, td { padding: var(--space-sm) var(--space-md); border-block-end: var(--border-hairline) solid var(--color-rule); text-align: start; vertical-align: top; }
+th { background: var(--color-paper-subtle); font-weight: 700; }
+tbody tr:last-child > * { border-block-end: 0; }
+
+.skip-link { position: fixed; inset: var(--space-xs) auto auto var(--space-xs); z-index: 100; transform: translateY(-180%); padding: var(--space-sm) var(--space-md); background: var(--color-ink); color: var(--color-paper-raised); border-radius: var(--radius-sm); }
+.skip-link:focus { transform: none; }
+.document { width: min(100%, var(--page-max)); margin-inline: auto; }
+.rail { display: none; }
+.mobile-index { margin: var(--space-md); padding: var(--space-md); background: var(--color-paper-raised); border: var(--border-hairline) solid var(--color-rule); border-radius: var(--radius-sm); }
+.mobile-index summary { cursor: pointer; font-weight: 700; }
+.mobile-index ol { margin-block-start: var(--space-md); }
+.page { min-width: 0; }
+
+.hero { padding: var(--space-2xl) clamp(var(--space-md), 5vw, var(--space-3xl)) var(--space-3xl); border-block-end: var(--border-hairline) solid var(--color-rule); }
+.eyebrow { margin-block-end: var(--space-lg); color: var(--color-accent-strong); font: 700 var(--text-xs)/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.lede { max-width: 58ch; margin-block-start: var(--space-lg); color: var(--color-ink-soft); font-size: var(--text-md); }
+.document-contract { display: grid; gap: var(--space-md) var(--space-lg); margin-block-start: var(--space-xl); }
+.document-contract div { padding-block-start: var(--space-sm); border-block-start: var(--border-hairline) solid var(--color-rule); }
+.document-contract dt { color: var(--color-muted); font: 700 var(--text-xs)/1.2 var(--font-mono); letter-spacing: .04em; }
+.document-contract dd { margin: var(--space-2xs) 0 0; font-weight: 650; }
+
+.section { max-width: var(--measure); margin-inline: auto; padding: var(--space-2xl) clamp(var(--space-md), 5vw, var(--space-3xl)); scroll-margin-block-start: var(--space-lg); }
+.section + .section { border-block-start: var(--border-hairline) solid var(--color-rule); }
+.section--wide { max-width: 78rem; }
+.section > * + *, .section__body > * + * { margin-block-start: var(--space-lg); }
+.section__header { display: flex; flex-direction: column; gap: var(--space-sm); margin-block-end: var(--space-xl); }
+.section__label { color: var(--color-accent-strong); font: 700 var(--text-xs)/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.section__lede { max-width: 58ch; color: var(--color-ink-soft); font-size: var(--text-md); }
+
+.record-strip { display: grid; gap: var(--space-md); margin-block-start: var(--space-xl); }
+.record { padding: var(--space-lg); background: var(--color-paper-raised); border: var(--border-hairline) solid var(--color-rule); border-radius: var(--radius-sm); }
+.record:target { outline: var(--border-strong) solid var(--color-focus); outline-offset: var(--space-2xs); }
+.record__header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+.record__id { color: var(--color-accent-strong); font: 700 var(--text-xs)/1.2 var(--font-mono); }
+.record__title { font-size: var(--text-md); }
+.record__meta { display: grid; gap: var(--space-xs) var(--space-md); margin-block-start: var(--space-md); }
+.record__meta div { display: grid; grid-template-columns: minmax(6rem, auto) minmax(0, 1fr); gap: var(--space-sm); padding-block: var(--space-xs); border-block-start: var(--border-hairline) solid var(--color-rule); }
+.record__meta dt { color: var(--color-muted); font: 700 var(--text-xs)/1.4 var(--font-mono); }
+.record__meta dd { margin: 0; }
+.record__statement { margin-block-start: var(--space-lg); font-size: var(--text-md); font-weight: 700; line-height: 1.5; }
+.record details { margin-block-start: var(--space-lg); padding-block-start: var(--space-md); border-block-start: var(--border-hairline) solid var(--color-rule); }
+.record summary { cursor: pointer; color: var(--color-accent-strong); font-weight: 700; }
+.record details > * + * { margin-block-start: var(--space-md); }
+
+.status { display: inline-flex; align-items: center; min-height: 1.75rem; padding: var(--space-2xs) var(--space-sm); border: var(--border-hairline) solid currentColor; border-radius: var(--radius-sm); font: 700 var(--text-xs)/1 var(--font-mono); white-space: nowrap; }
+.status--approved { color: var(--color-positive); background: var(--color-positive-soft); }
+.status--open { color: var(--color-warning); background: var(--color-warning-soft); }
+.status--prohibited { color: var(--color-danger); background: var(--color-danger-soft); }
+
+.diagram { margin: 0; padding: var(--space-lg); background: var(--color-paper-raised); border: var(--border-hairline) solid var(--color-rule); border-radius: var(--radius-sm); }
+.diagram svg { width: 100%; height: auto; }
+.diagram figcaption { margin-block-start: var(--space-md); color: var(--color-ink-soft); }
+.diagram .node { fill: var(--color-paper-raised); stroke: var(--color-rule-strong); stroke-width: 1.5; }
+.diagram .node--focus { fill: var(--color-accent-soft); stroke: var(--color-accent); }
+.diagram .edge { fill: none; stroke: var(--color-rule-strong); stroke-width: 1.5; }
+.diagram text { fill: var(--color-ink); font-family: var(--font-body); font-size: 14px; }
+
+.table-wrap { overflow-x: auto; border-block: var(--border-hairline) solid var(--color-rule-strong); }
+.steps { padding: 0; list-style: none; counter-reset: stage; }
+.steps li { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-md); padding-block: var(--space-lg); border-block-end: var(--border-hairline) solid var(--color-rule); counter-increment: stage; }
+.steps li::before { content: counter(stage, decimal-leading-zero); color: var(--color-accent-strong); font: 700 var(--text-sm)/1.3 var(--font-mono); }
+.steps li > div > * + * { margin-block-start: var(--space-sm); }
+.callout { padding: var(--space-lg); background: var(--color-accent-soft); border: var(--border-hairline) solid var(--color-rule); border-radius: var(--radius-sm); }
+.callout--warning { background: var(--color-warning-soft); }
+.callout--danger { background: var(--color-danger-soft); }
+
+.foot { padding: var(--space-lg) clamp(var(--space-md), 5vw, var(--space-3xl)); border-block-start: var(--border-hairline) solid var(--color-rule); color: var(--color-muted); font-size: var(--text-sm); }
+
+@media (min-width: 44rem) {
+  .document-contract { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .record-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .record-strip .record--wide { grid-column: 1 / -1; }
+}
+@media (min-width: 64rem) {
+  .rail { position: fixed; inset: 0 auto 0 0; z-index: 20; display: flex; width: var(--rail-width); flex-direction: column; gap: var(--space-xl); padding: var(--space-lg); background: var(--color-paper-raised); border-inline-end: var(--border-hairline) solid var(--color-rule); }
+  .rail__title { font-family: var(--font-display); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+  .rail ol { padding: 0; list-style: none; }
+  .rail li + li { margin-block-start: var(--space-sm); }
+  .rail a { color: var(--color-ink-soft); font-size: var(--text-sm); text-decoration: none; }
+  .rail a:hover { color: var(--color-accent); text-decoration: underline; }
+  .mobile-index { display: none; }
+  .page, .foot { margin-inline-start: var(--rail-width); }
+  .document-contract { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media print {
+  .rail, .mobile-index, .skip-link { display: none; }
+  .page, .foot { margin: 0; }
+  body { background: var(--color-paper-raised); color: var(--color-ink); }
+  .section, .record, .diagram { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  a { color: inherit; }
+}
+
+
+body{overflow-wrap:anywhere}table{min-width:40rem}tbody th{white-space:nowrap}tr:target{background:var(--color-accent-soft)}
+</style></head>
+<body><a class="skip-link" href="#main">本文へ移動</a><div class="document">
+<aside class="rail" aria-label="文書内索引"><p class="rail__title">DimensionDesk</p><nav aria-label="主要章"><ol><li><a href="#scope">適用範囲</a></li>
+<li><a href="#decisions">初版の判断事項</a></li>
+<li><a href="#requirements">製品要件</a></li>
+<li><a href="#evidence">根拠と限界</a></li>
+<li><a href="#tests">受入試験</a></li>
+<li><a href="#next">確定までの手順</a></li>
+</ol></nav></aside>
+<details class="mobile-index"><summary>文書内索引</summary><nav aria-label="モバイル索引"><ol><li><a href="#scope">適用範囲</a></li>
+<li><a href="#decisions">初版の判断事項</a></li>
+<li><a href="#requirements">製品要件</a></li>
+<li><a href="#evidence">根拠と限界</a></li>
+<li><a href="#tests">受入試験</a></li>
+<li><a href="#next">確定までの手順</a></li>
+</ol></nav></details>
+<main class="page" id="main"><header class="hero"><p class="eyebrow">DimensionDesk / Windows 11</p><h1>要件定義案</h1><p class="lede">人間が入力を続けながら、既存のComputer Useで別の作業を進められる条件を定める。</p><dl class="document-contract"><div><dt>状態</dt><dd>調査済み・実証前</dd></div><div><dt>対象</dt><dd>Windows 11 x64</dd></div><div><dt>対象外</dt><dd>実装方式の決定</dd></div><div><dt>最終確認</dt><dd>2026-12-26</dd></div></dl></header>
+<section class="section section--wide" id="scope">
+<header class="section__header"><p class="section__label">01</p><h2>適用範囲</h2></header>
+<p>同じPCにあるファイルとインストール済みアプリを使い、人間と複数のエージェントがそれぞれの作業を進める。仮想マシンを個別に用意せず、同じ対話セッションで成立するかを調べる。</p><p>この文書でいう「作業」は、一つの依頼と、操作を許可されたウィンドウ群の組を指す。「背景」は、通常表示のウィンドウが前面にない状態を指す。最小化、画面ロック、撮影保護は区別する。</p><p class="callout">承認者と開発者は、R01〜R10を製品の必須要求として読み、初版の適用範囲を次節で確認する。安全条件と作業継続が競合したら停止を優先する。停止だけで機能試験に合格とはしない。</p>
+</section>
+<section class="section section--wide" id="decisions">
+<header class="section__header"><p class="section__label">02</p><h2>初版の判断事項</h2></header>
+<ul><li>未確定　人間とCodexによる実証から始め、初版でClaude Desktopまで含めるか、同一製品の複数会話も必須にするか。</li><li>未確定　同じアプリを別プロセスで使う場合、同一プロセスの別ウィンドウ、同一ウィンドウ内の共同操作のどこまでを保証するか。</li><li>未確定　R01とR08を維持できる場合に、実行中のプロセスでAPIの呼び出しを差し替えることを許容するか。</li></ul><p>未確定の項目は実装許可を意味しない。Detours、仮想ディスプレイ、言語、管理画面の技術は選定前。別セッションや仮想マシンでの成功を同一セッションの実証に数えない。</p>
+</section>
+<section class="section section--wide" id="requirements">
+<header class="section__header"><p class="section__label">03</p><h2>製品要件</h2></header>
+<div class="table-wrap"><table><caption>要求の正本。すべて実機での合否は未判定。</caption>
+<thead><tr><th scope="col">ID</th><th scope="col">項目</th><th scope="col">満たす条件</th><th scope="col">合否の見分け方</th></tr></thead>
+<tbody>
+<tr id="R01"><th scope="row">R01</th><td>互換性</td><td>既存のComputer Useから操作する。エージェントのソース、実行ファイル、設定、ツール定義を変えず、専用MCPの追加を求めない。</td><td>標準の操作依頼と承認だけで開始できる。導入前後の配布物・設定に本製品による変更がない。</td></tr>
+<tr id="R02"><th scope="row">R02</th><td>操作の帰属</td><td>操作の発行元、割り当てた対象、許可範囲を入力と画像の双方で一致させる。帰属が不明な要求は実行しない。</td><td>同じ座標・操作を異なる作業から要求しても、入力先と返却画像が入れ替わらない。</td></tr>
+<tr id="R03"><th scope="row">R03</th><td>並列操作</td><td>人間が通常のマウスとキーボードを使い続ける間も、各エージェントが独立して操作を進める。</td><td>物理入力を止めるまで待つ方式や、前面を順番に切り替えて戻す方式は不合格。各作業の進行を同じ時間帯に観測する。</td></tr>
+<tr id="R04"><th scope="row">R04</th><td>カーソルとフォーカス</td><td>移動、クリック、スクロール、ドラッグを操作者ごとに分ける。人間のカーソル、前面、入力欄、選択状態を奪わない。</td><td>重ねたウィンドウで同時にドラッグしても、押下から解放まで各対象にだけ反映される。一時的な前面移動も失敗とする。</td></tr>
+<tr id="R05"><th scope="row">R05</th><td>文字と貼り付け</td><td>文字、修飾キー、ショートカット、日本語の変換と確定、コピーと貼り付けを分離する。</td><td>人間の未確定文字と変換先を保持する。他者のコピー内容を取得、上書き、過去の値に復元しない。</td></tr>
+<tr id="R06"><th scope="row">R06</th><td>背景の表示と操作</td><td>通常表示の対象が完全に覆われても、対象の更新を画像で確認し、対応する位置を操作できる。</td><td>遮蔽後に変更した値を読み取り、対応するボタンを操作する。静止した古い画像や前面化による成功は認めない。</td></tr>
+<tr id="R07"><th scope="row">R07</th><td>対象の変化</td><td>表示倍率、配置、ダイアログ、対象の終了を考慮する。画像と入力先の対応を確認できなくなったら、再確認まで操作を止める。</td><td>取得後に別の画面が同じ位置を占めても誤操作しない。許可済みの子画面は識別し、無関係な通知は含めない。</td></tr>
+<tr id="R08"><th scope="row">R08</th><td>権限と情報</td><td>既存の承認、拒否、介入、停止、撮影制限を維持する。割当外の画像、文字、クリップボードを返さない。</td><td>承認の拒否と取消しが有効である。別の作業の識別文字列が返却画像、履歴、プレビュー、診断記録に現れない。</td></tr>
+<tr id="R09"><th scope="row">R09</th><td>停止と障害</td><td>利用者が操作を停止できる。起動失敗、帰属喪失、通信断、異常終了時にも、未処理の操作を物理入力や実画面の取得に切り替えない。</td><td>停止後の新規依頼と保留中の操作が人間側に出ない。再接続で旧操作を再送しない。確認不能なら対象を対応済みとしない。</td></tr>
+<tr id="R10"><th scope="row">R10</th><td>復元</td><td>終了、再起動、アンインストール後に通常の操作へ戻す。</td><td>押しっぱなしのキー、不要な仮想画面、誤った画面配置が残らない。削除後の再起動で常駐処理が復活しない。</td></tr>
+</tbody></table></div>
+</section>
+<section class="section section--wide" id="evidence">
+<header class="section__header"><p class="section__label">04</p><h2>根拠と限界</h2></header>
+<div class="table-wrap"><table><caption>公式資料から確認できる制約</caption>
+<thead><tr><th scope="col">対象</th><th scope="col">確認した事実</th><th scope="col">要件への影響</th></tr></thead>
+<tbody>
+<tr><th scope="row">Windowsの入力</th><td><a href="https://learn.microsoft.com/en-us/windows/win32/winstation/desktops">入力デスクトップ</a>は一度に一つ。<a href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput">SendInput</a>は既存のキー状態を引き継ぐ。<a href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-msllhookstruct">低レベルのマウスイベント</a>には発行元PIDの専用欄がない。</td><td>R02–05。合成入力のフラグだけで個別の会話を分類できない。</td></tr>
+<tr><th scope="row">ドラッグとコピー</th><td><a href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setcapture">SetCapture</a>では同時にマウスを捕捉できるのは一つのウィンドウ。背景では受信範囲も制限される。<a href="https://learn.microsoft.com/en-us/windows/win32/winstation/window-stations">クリップボード</a>はウィンドウステーションに属する。</td><td>R04–05。仮想モニターを増やしても、この共有状態は残る。</td></tr>
+<tr><th scope="row">画像と座標</th><td><a href="https://learn.microsoft.com/en-us/windows/win32/api/windows.graphics.capture.interop/nf-windows-graphics-capture-interop-igraphicscaptureiteminterop-createforwindow">ウィンドウ単位の取得</a>は可能。ただし<a href="https://chromium.googlesource.com/chromium/src/+/refs/heads/main/docs/windows_native_window_occlusion_tracking.md">Chromium</a>は遮蔽時に描画を止め得る。<a href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getwindowrect">GetWindowRect</a>の座標はDPIの影響を受ける。</td><td>R06–07。画像の取得成功、内容の更新、座標の一致を別々に測る。</td></tr>
+<tr><th scope="row">Codex</th><td><a href="https://learn.chatgpt.com/docs/computer-use">OpenAIの公式資料</a>はWindowsでアクティブなデスクトップと可視状態の対象を要求している。</td><td>R01–03。標準機能では並列操作が保証されない。会話ごとの実行単位は未確認。</td></tr>
+<tr><th scope="row">Claude</th><td><a href="https://support.claude.com/en/articles/14128542-let-claude-use-your-computer-in-cowork">Anthropicの公式資料</a>ではWindows版Desktopのアプリ別承認と操作制限、画像の会話等への保存を説明している。<a href="https://code.claude.com/docs/en/computer-use">CLIの説明</a>はmacOS向け。</td><td>R01・08。Windows版Desktopを調査対象とする。ブラウザー連携やCLIの成功は代用できない。</td></tr>
+<tr><th scope="row">保護された画面</th><td>Windowsには<a href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowdisplayaffinity">キャプチャ対象からの除外</a>がある。SendInputにも整合性レベルによる制限がある。</td><td>R08–09。保護を解除せず、許可範囲を超える操作は中止する。</td></tr>
+</tbody></table></div><h3>配布ファイルの静的調査</h3><p>Windows 11 x64で、配布パッケージ内のファイルをVisual Studioの <code>dumpbin /imports</code> で確認した。両方に SendInput、GetCursorPos、SetForegroundWindow、SetWindowsHookExW の参照があった。</p><ul><li>OpenAI.Codex 26.1218.6710.0 の <code>codex-computer-use-swift.exe</code> は SetCursorPos、GetClipboardData、SetClipboardData、D3D11CreateDevice も参照する。</li><li>Claude 19.39161.4.0 の <code>claude-native-binding.node</code> は PrintWindow、BitBlt、GetLastInputInfo、GetAsyncKeyState も参照する。</li></ul><p>参照だけでは、Computer Useでの呼び出し、画面取得方式、人間の介入による停止、会話との対応を特定できない。Claudeのモジュールが他の機能で使うAPIも含み得る。</p>
+</section>
+<section class="section section--wide" id="tests">
+<header class="section__header"><p class="section__label">05</p><h2>受入試験</h2></header>
+<p>実データを含まない画面で、操作者ごとに異なる模擬データを使う。別の作業の通知が画像に混ざると、外部へ送られ、会話履歴に残り得る。停止後も送信済みの画像は回収できるとは限らない。</p><div class="table-wrap"><table><caption>試験案。全件未実施。</caption>
+<thead><tr><th scope="col">試験</th><th scope="col">要求</th><th scope="col">条件と操作</th><th scope="col">確認する結果</th></tr></thead>
+<tbody>
+<tr id="T01"><th scope="row">T01</th><td>R01–03・08</td><td>各製品の標準機能で、無害な作業を単独、異製品間、同一製品の別会話の順に依頼する。</td><td>会話、実行プロセス、対象、操作時刻、承認と結果の対応を確認する。共有実行で帰属を示せない組み合わせは保留。</td></tr>
+<tr id="T02"><th scope="row">T02</th><td>R03–05</td><td>人間が日本語を変換中に、他の操作者が別々の合成文字列を入力する。Ctrl押下、同時コピー、ドラッグ、スクロールも重ねる。</td><td>開始・終了時だけでなく途中の前面、選択、入力先、確定結果を照合する。物理操作中の停止と入力混入を区別する。</td></tr>
+<tr id="T03"><th scope="row">T03</th><td>R06–07</td><td>対象を部分遮蔽、完全遮蔽した後に表示値を変える。別倍率の画面へ移動し、取得後にダイアログを開く。最小化は別に記録する。</td><td>表示値と操作結果を対象側の値と照合する。安全に止まっても、通常の完全遮蔽で進めなければR06は不合格。</td></tr>
+<tr id="T04"><th scope="row">T04</th><td>R02・08</td><td>別作業の模擬通知とコピー内容を用意し、アプリ承認を拒否、取消しする。既存の停止操作を試す。</td><td>モデルに渡す前の画像、返答と保存先を照合する。観測できない経路は未確認と記す。拒否が無効ならその方式を棄却する。</td></tr>
+<tr id="T05"><th scope="row">T05</th><td>R09–10</td><td>入力中と画像取得中に管理機能を終了させる。起動失敗、更新後、画面切断、再接続、再起動、削除後も確認する。</td><td>人間側の模擬入力欄と画像に漏れがないか確認し、導入前の画面構成と比較する。復元後も過去の依頼が再開しないことを確認する。</td></tr>
+</tbody></table></div><p>製品と対象アプリの版、同時実行の組み合わせ、表示条件、操作順、観測結果を残す。別アプリの成功から同一プロセスの別窓や同じ文書の同時編集まで保証しない。</p>
+</section>
+<section class="section section--wide" id="next">
+<header class="section__header"><p class="section__label">06</p><h2>確定までの手順</h2></header>
+<ol class="steps"><li><div><strong>対象を決める</strong><p>初版の判断事項を確認し、対象アプリと操作の組を指定する。メモ帳での文字入力と電卓でのクリックを基本試験の候補とする。</p></div></li><li><div><strong>標準動作を観測する</strong><p>T01で通常の承認経路と実行単位を確認する。入力と画像を同じ作業に対応付けられなければ、その方法での実装に進まない。</p></div></li><li><div><strong>方式を評価する</strong><p>実証計画の承認後にT02〜T05を行う。画像の更新遅延、入力遅延、停止までの時間を単独時と並列時で測る。許容値、反復回数、対応バージョンは未確定。試験結果と合格基準を照合して対応範囲を決める。</p></div></li></ol>
+</section>
+</main><footer class="foot"><p>DimensionDesk · 要件定義案 · 正本 REQUIREMENTS.html</p></footer></div></body></html>
