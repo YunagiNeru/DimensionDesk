@@ -213,14 +213,14 @@ body{overflow-wrap:anywhere}table{min-width:40rem}tbody th{white-space:nowrap}tr
 </section>
 <section class="section section--wide" id="decisions">
 <header class="section__header"><p class="section__label">02</p><h2>初版の判断事項</h2></header>
-<ul><li>未確定　人間とCodexによる実証から始め、初版でClaude Desktopまで含めるか、同一製品の複数会話も必須にするか。</li><li>未確定　同じアプリを別プロセスで使う場合、同一プロセスの別ウィンドウ、同一ウィンドウ内の共同操作のどこまでを保証するか。</li><li>未確定　R01とR08を維持できる場合に、実行中のプロセスでAPIの呼び出しを差し替えることを許容するか。</li></ul><p>未確定の項目は実装許可を意味しない。Detours、仮想ディスプレイ、言語、管理画面の技術は選定前。別セッションや仮想マシンでの成功を同一セッションの実証に数えない。</p>
+<ul><li>確定　初版では人間が操作を続けながら、CodexとClaude Desktopを並列に使えることに加え、同じ製品の複数の会話も並列に使えることを必須とする。試験の組み合わせはT01に示す。</li><li>未確定　同じアプリを別プロセスで使う場合、同一プロセスの別ウィンドウ、同一ウィンドウ内の共同操作のどこまでを保証するか。</li><li>方式未決定　利用者が行う手順はR01で確定した。実行時のAPI差し替えについては採否を決めていない。</li></ul><p>未確定の項目は実装許可を意味しない。Detours、仮想ディスプレイ、言語、管理画面の技術は選定前。別セッションや仮想マシンでの成功を同一セッションの実証に数えない。</p>
 </section>
 <section class="section section--wide" id="requirements">
 <header class="section__header"><p class="section__label">03</p><h2>製品要件</h2></header>
 <div class="table-wrap"><table><caption>要求の正本。すべて実機での合否は未判定。</caption>
 <thead><tr><th scope="col">ID</th><th scope="col">項目</th><th scope="col">満たす条件</th><th scope="col">合否の見分け方</th></tr></thead>
 <tbody>
-<tr id="R01"><th scope="row">R01</th><td>互換性</td><td>既存のComputer Useから操作する。エージェントのソース、実行ファイル、設定、ツール定義を変えず、専用MCPの追加を求めない。</td><td>標準の操作依頼と承認だけで開始できる。導入前後の配布物・設定に本製品による変更がない。</td></tr>
+<tr id="R01"><th scope="row">R01</th><td>互換性</td><td>公式サイトからインストールしたCodexとClaude Desktopを普段どおり起動し、標準のComputer Useから操作する。エージェントのソース、実行ファイル、設定、ツール定義を変えず、専用MCPの追加を求めない。</td><td>専用ビルド、特別な起動手順、会話ごとのツール設定を要求しない。通常の依頼と承認で開始できる。導入前後の配布物・設定に本製品による変更がない。</td></tr>
 <tr id="R02"><th scope="row">R02</th><td>操作の帰属</td><td>操作の発行元、割り当てた対象、許可範囲を入力と画像の双方で一致させる。帰属が不明な要求は実行しない。</td><td>同じ座標・操作を異なる作業から要求しても、入力先と返却画像が入れ替わらない。</td></tr>
 <tr id="R03"><th scope="row">R03</th><td>並列操作</td><td>人間が通常のマウスとキーボードを使い続ける間も、各エージェントが独立して操作を進める。</td><td>物理入力を止めるまで待つ方式や、前面を順番に切り替えて戻す方式は不合格。各作業の進行を同じ時間帯に観測する。</td></tr>
 <tr id="R04"><th scope="row">R04</th><td>カーソルとフォーカス</td><td>移動、クリック、スクロール、ドラッグを操作者ごとに分ける。人間のカーソル、前面、入力欄、選択状態を奪わない。</td><td>重ねたウィンドウで同時にドラッグしても、押下から解放まで各対象にだけ反映される。一時的な前面移動も失敗とする。</td></tr>
@@ -240,7 +240,7 @@ body{overflow-wrap:anywhere}table{min-width:40rem}tbody th{white-space:nowrap}tr
 <tr><th scope="row">Windowsの入力</th><td><a href="https://learn.microsoft.com/en-us/windows/win32/winstation/desktops">入力デスクトップ</a>は一度に一つ。<a href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput">SendInput</a>は既存のキー状態を引き継ぐ。<a href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-msllhookstruct">低レベルのマウスイベント</a>には発行元PIDの専用欄がない。</td><td>R02–05。合成入力のフラグだけで個別の会話を分類できない。</td></tr>
 <tr><th scope="row">ドラッグとコピー</th><td><a href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setcapture">SetCapture</a>では同時にマウスを捕捉できるのは一つのウィンドウ。背景では受信範囲も制限される。<a href="https://learn.microsoft.com/en-us/windows/win32/winstation/window-stations">クリップボード</a>はウィンドウステーションに属する。</td><td>R04–05。仮想モニターを増やしても、この共有状態は残る。</td></tr>
 <tr><th scope="row">画像と座標</th><td><a href="https://learn.microsoft.com/en-us/windows/win32/api/windows.graphics.capture.interop/nf-windows-graphics-capture-interop-igraphicscaptureiteminterop-createforwindow">ウィンドウ単位の取得</a>は可能。ただし<a href="https://chromium.googlesource.com/chromium/src/+/refs/heads/main/docs/windows_native_window_occlusion_tracking.md">Chromium</a>は遮蔽時に描画を止め得る。<a href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getwindowrect">GetWindowRect</a>の座標はDPIの影響を受ける。</td><td>R06–07。画像の取得成功、内容の更新、座標の一致を別々に測る。</td></tr>
-<tr><th scope="row">Codex</th><td><a href="https://learn.chatgpt.com/docs/computer-use">OpenAIの公式資料</a>はWindowsでアクティブなデスクトップと可視状態の対象を要求している。</td><td>R01–03。標準機能では並列操作が保証されない。会話ごとの実行単位は未確認。</td></tr>
+<tr><th scope="row">Codex</th><td><a href="https://learn.chatgpt.com/docs/computer-use">OpenAIの公式資料</a>はWindowsでアクティブなデスクトップと可視状態の対象を要求している。</td><td>R01–03。標準機能では並列操作が保証されない。会話ごとの実行単位は未確認。専用プロセスが存在するだけでは会話を識別できると判断しない。</td></tr>
 <tr><th scope="row">Claude</th><td><a href="https://support.claude.com/en/articles/14128542-let-claude-use-your-computer-in-cowork">Anthropicの公式資料</a>ではWindows版Desktopのアプリ別承認と操作制限、画像の会話等への保存を説明している。<a href="https://code.claude.com/docs/en/computer-use">CLIの説明</a>はmacOS向け。</td><td>R01・08。Windows版Desktopを調査対象とする。ブラウザー連携やCLIの成功は代用できない。</td></tr>
 <tr><th scope="row">保護された画面</th><td>Windowsには<a href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowdisplayaffinity">キャプチャ対象からの除外</a>がある。SendInputにも整合性レベルによる制限がある。</td><td>R08–09。保護を解除せず、許可範囲を超える操作は中止する。</td></tr>
 </tbody></table></div><h3>配布ファイルの静的調査</h3><p>Windows 11 x64で、配布パッケージ内のファイルをVisual Studioの <code>dumpbin /imports</code> で確認した。両方に SendInput、GetCursorPos、SetForegroundWindow、SetWindowsHookExW の参照があった。</p><ul><li>OpenAI.Codex 26.1218.6710.0 の <code>codex-computer-use-swift.exe</code> は SetCursorPos、GetClipboardData、SetClipboardData、D3D11CreateDevice も参照する。</li><li>Claude 19.39161.4.0 の <code>claude-native-binding.node</code> は PrintWindow、BitBlt、GetLastInputInfo、GetAsyncKeyState も参照する。</li></ul><p>参照だけでは、Computer Useでの呼び出し、画面取得方式、人間の介入による停止、会話との対応を特定できない。Claudeのモジュールが他の機能で使うAPIも含み得る。</p>
@@ -250,7 +250,7 @@ body{overflow-wrap:anywhere}table{min-width:40rem}tbody th{white-space:nowrap}tr
 <p>実データを含まない画面で、操作者ごとに異なる模擬データを使う。別の作業の通知が画像に混ざると、外部へ送られ、会話履歴に残り得る。停止後も送信済みの画像は回収できるとは限らない。</p><div class="table-wrap"><table><caption>試験案。全件未実施。</caption>
 <thead><tr><th scope="col">試験</th><th scope="col">要求</th><th scope="col">条件と操作</th><th scope="col">確認する結果</th></tr></thead>
 <tbody>
-<tr id="T01"><th scope="row">T01</th><td>R01–03・08</td><td>各製品の標準機能で、無害な作業を単独、異製品間、同一製品の別会話の順に依頼する。</td><td>会話、実行プロセス、対象、操作時刻、承認と結果の対応を確認する。共有実行で帰属を示せない組み合わせは保留。</td></tr>
+<tr id="T01"><th scope="row">T01</th><td>R01–03・08</td><td>各製品を単独で確認後、人間が操作中に①CodexとClaude Desktop各1会話、②Codexの別々の2会話、③Claude Desktopの別々の2会話を試す。各会話で異なる値の読み取りと入力を重ねる。</td><td>会話、実行プロセス、対象、操作時刻、承認と結果の対応を確認する。3組ともR02〜R09を満たすこと。会話の待ち行列化や他の会話への混入は不合格。帰属を示せなければ初版の合格を出さない。</td></tr>
 <tr id="T02"><th scope="row">T02</th><td>R03–05</td><td>人間が日本語を変換中に、他の操作者が別々の合成文字列を入力する。Ctrl押下、同時コピー、ドラッグ、スクロールも重ねる。</td><td>開始・終了時だけでなく途中の前面、選択、入力先、確定結果を照合する。物理操作中の停止と入力混入を区別する。</td></tr>
 <tr id="T03"><th scope="row">T03</th><td>R06–07</td><td>対象を部分遮蔽、完全遮蔽した後に表示値を変える。別倍率の画面へ移動し、取得後にダイアログを開く。最小化は別に記録する。</td><td>表示値と操作結果を対象側の値と照合する。安全に止まっても、通常の完全遮蔽で進めなければR06は不合格。</td></tr>
 <tr id="T04"><th scope="row">T04</th><td>R02・08</td><td>別作業の模擬通知とコピー内容を用意し、アプリ承認を拒否、取消しする。既存の停止操作を試す。</td><td>モデルに渡す前の画像、返答と保存先を照合する。観測できない経路は未確認と記す。拒否が無効ならその方式を棄却する。</td></tr>
@@ -259,6 +259,6 @@ body{overflow-wrap:anywhere}table{min-width:40rem}tbody th{white-space:nowrap}tr
 </section>
 <section class="section section--wide" id="next">
 <header class="section__header"><p class="section__label">06</p><h2>確定までの手順</h2></header>
-<ol class="steps"><li><div><strong>対象を決める</strong><p>初版の判断事項を確認し、対象アプリと操作の組を指定する。メモ帳での文字入力と電卓でのクリックを基本試験の候補とする。</p></div></li><li><div><strong>標準動作を観測する</strong><p>T01で通常の承認経路と実行単位を確認する。入力と画像を同じ作業に対応付けられなければ、その方法での実装に進まない。</p></div></li><li><div><strong>方式を評価する</strong><p>実証計画の承認後にT02〜T05を行う。画像の更新遅延、入力遅延、停止までの時間を単独時と並列時で測る。許容値、反復回数、対応バージョンは未確定。試験結果と合格基準を照合して対応範囲を決める。</p></div></li></ol>
+<ol class="steps"><li><div><strong>対象を決める</strong><p>初版の判断事項を確認し、対象アプリと操作の組を指定する。メモ帳での文字入力と電卓でのクリックを基本試験の候補とする。</p></div></li><li><div><strong>標準動作を観測する</strong><p>T01で通常の承認経路と実行単位を確認する。特に、同じ製品の別会話で依頼を同時に受け付けるか、入力を発行する前に直列化されるかを調べる。後者の場合、入力側だけの変更ではR03を満たせない。入力と画像を同じ作業に対応付けられなければ、その方法での実装に進まない。</p></div></li><li><div><strong>方式を評価する</strong><p>実証計画の承認後にT02〜T05を行う。画像の更新遅延、入力遅延、停止までの時間を単独時と並列時で測る。許容値、反復回数、対応バージョンは未確定。試験結果と合格基準を照合して対応範囲を決める。</p></div></li></ol>
 </section>
 </main><footer class="foot"><p>DimensionDesk · 要件定義案 · 正本 REQUIREMENTS.html</p></footer></div></body></html>
