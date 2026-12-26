@@ -253,7 +253,9 @@ body{overflow-wrap:anywhere}table{min-width:40rem}tbody th{white-space:nowrap}tr
 <p>そこで、操作を依頼する製品と、操作を受けるアプリの影響を分けて調べた。<code>poc/TargetWindow.cs</code> は人間用と製品ごとの試験窓を別プロセスで開く。窓名の「Codex」「Claude」は操作先の名前であり、<code>poc/Program.cs</code> から直接 UI Automation を呼ぶ比較試験には、両製品は参加しない。</p>
 <div class="table-wrap"><table><caption>入力経路ごとの観測。人間の入力内容は保存しない。</caption>
 <thead><tr><th scope="col">操作元</th><th scope="col">操作と結果</th><th scope="col">判定の限界</th></tr></thead><tbody>
-<tr><th scope="row">自作クライアントで自動フォーカスを比較</th><td>同じC++クライアントで両窓に別々の値を設定し、各ボタンを1回実行した。15時07分44秒に無効で開始した試行では前面・フォーカス変化とも0件。15時08分に有効にした試行では前面変化7件、フォーカス変化5件を記録した。いずれも値と回数は正しかった。</td><td>各条件1試行。人間用の欄は空で、2つのワーカーは試験用。実際の製品の入力経路、物理キーや任意の座標へのクリックについては判定できない。</td></tr>
+<tr><th scope="row">実際のCodexとClaudeを並行実行</th><td>Claudeが12組の加算・値設定・撮影を実行した。最終組は15時13分31秒486〜33秒730。Codexでは30秒434〜31秒728に3回の値設定と読み戻しを行い、3回目の呼び出しは31秒465〜31秒728だった。両窓の最終値はそれぞれ <code>POC-Codex-3</code> と <code>POC-Claude-20</code>。Claudeの加算も20回に達した。</td><td>製品側の報告時刻では最終組と3回目が242ミリ秒重なった。Windows内部の同時処理までは示さない。30秒804に人間用からCodex用へ前面が移ったため、R03は不合格。人間の実入力と同一製品の複数会話を含まない試行。</td></tr>
+<tr><th scope="row">Claudeの反復試験</th><td>15時11分21秒212〜50秒133に8組の加算と置換を行い、回数8と末尾08の値を確認した。</td><td>人間用の入力欄は観測時点ですべて0文字だった。物理入力との同時試験に数えない。</td></tr>
+<tr><th scope="row">自作クライアントで自動フォーカスを比較</th><td>同じC++クライアントで両窓に別々の値を設定し、各ボタンを1回実行した。15時07分44秒に無効で開始した試行では前面・フォーカス変化とも0件。15時08分に有効にした試行では前面変化7件、フォーカス変化5件を記録した。いずれも値と回数は正しかった。</td><td>無効時は再ビルド後の2回も含め、両操作3回、値設定だけ1回、ボタンだけ1回のすべてで前面とフォーカスの変化を検出しなかった。有効時は両操作1回。人間用の欄は空で、2つのワーカーは試験用。実際の製品の入力経路、物理キーや任意の座標へのクリックについては判定できない。</td></tr>
 <tr><th scope="row">Claudeの標準Computer Use</th><td>15時05分30秒969〜32秒799に加算を2から3へ、33秒995〜36秒287に値を <code>POC-Claude-VALUE</code> から <code>POC-Claude-LIVE</code> へ変更した。試験側でも両結果を確認した。約10ミリ秒ごとの観測で人間用の前面、フォーカス、ポインタ位置に変化はなかった。</td><td>対象窓の撮影とUI Automationによる操作に限った成功。測定間隔より短い変化は否定できない。人間はこの間に入力しておらず、IMEによる変換やキー送信も試していない。</td></tr>
 <tr><th scope="row">Codexの別会話で値を設定</th><td>15時01分09秒360から10秒127の間に値を変更し、変更後の値と入力欄のフォーカスを確認した。同09秒801に試験窓が前面に出た。</td><td>開始時の前面は試験窓以外。前の試行と時間をずらした再現試験で、2会話の同時操作は評価していない。</td></tr>
 <tr><th scope="row">Codexの標準Computer Use</th><td>14時58分53秒387から同728までに <code>set_value</code> でCodex用入力欄を変更した。同488に前面が人間用からCodex用へ切り替わった。指定値を読み戻した。</td><td>約10ミリ秒ごとの観測でポインタ移動は検出しなかったが、前面を維持できず不合格。人間はこの間に入力していない。</td></tr>
@@ -264,18 +266,20 @@ body{overflow-wrap:anywhere}table{min-width:40rem}tbody th{white-space:nowrap}tr
 </tbody></table></div>
 <p><a href="https://learn.microsoft.com/en-us/windows/win32/api/uiautomationclient/nf-uiautomationclient-iuiautomation2-get_autosetfocus">MicrosoftのAutoSetFocus仕様</a>によると、UI Automationは既定で値の設定やボタンの実行前に操作対象へフォーカスを移す。試験用クライアントでこの動作を変更しても、各製品が使用するクライアントには反映されない。</p>
 <details><summary>試験用クライアントで自動フォーカスの影響を再測定する</summary>
-<p>Windows 11で .NET 9 SDK、Visual StudioのC++開発環境、Windows SDK、CMakeを使う。作業場所はリポジトリ直下。以下はPowerShellで実行する。ビルドに成功すると、試験用の実行ファイルと比較用の実行ファイルが同じ出力先にできる。</p>
+<p>Windows 11で .NET 9 SDK、Visual Studio 2022のC++開発環境、Windows SDK、CMakeを使う。試験窓を閉じ、リポジトリ直下で以下のPowerShellコマンドを実行する。試験窓と比較用プログラムの出力先を分け、比較用のフォルダーにC++の実行ファイルと.NETの実行ファイルを置く。</p>
 <pre><code>Set-Location D:\work\DimensionDesk
-cmake -S poc/autosetfocus -B poc/bin/autosetfocus-build -A x64
+$out = Join-Path $PWD 'poc/bin/autosetfocus-runner'
+cmake -S poc/autosetfocus -B poc/bin/autosetfocus-build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$out"
 cmake --build poc/bin/autosetfocus-build --config Release
 dotnet build poc/DimensionDesk.Poc.csproj -c Release
 $dir = 'poc/bin/Release/net9.0-windows'
-Copy-Item poc/bin/autosetfocus-build/Release/DimensionDesk.Poc.AutoSetFocus.exe $dir
+dotnet build poc/DimensionDesk.Poc.csproj -c Release -o "$out/Release"
+$runner = Join-Path $out 'Release/DimensionDesk.Poc.exe'
 $app = (Resolve-Path "$dir/DimensionDesk.Poc.exe").Path
-Start-Process $app -ArgumentList '--start' -Wait</code></pre>
+Start-Process $app -ArgumentList '--start' -WindowStyle Hidden</code></pre>
 <p>試験窓が3つ開く。次のブロックを実行したら5秒以内に「人間」の入力欄をクリックし、結果が出るまで操作を止める。初期状態やフォーカスが異なる場合は試験を開始しない。自動フォーカスを有効にする比較では <code>false</code> を <code>true</code> に変え、試験窓を開き直してから測定する。</p>
 <pre><code>Start-Sleep -Seconds 5
-Start-Process $app -ArgumentList "--probe-native false `"$app`"" -WindowStyle Hidden -Wait
+Start-Process $runner -ArgumentList "--probe-native false `"$app`"" -WindowStyle Hidden -Wait
 Get-Content "$env:TEMP\DimensionDesk.Poc.result.txt"
 Start-Process $app -ArgumentList '--stop' -Wait</code></pre>
 <p>成功条件は各欄の指定値と各ボタンの加算1回を確認し、人間用の前面と入力欄のフォーカスを保つこと。ポインタは始点と終点だけを比較する。終了操作も結果ファイルを上書きするので、終了前に読み取る。値だけなら <code>--probe-value-native</code>、ボタンだけなら <code>--probe-invoke-native</code> を使う。</p></details>
