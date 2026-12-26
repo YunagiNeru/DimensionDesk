@@ -206,7 +206,7 @@ body{overflow-wrap:anywhere}table{min-width:40rem}tbody th{white-space:nowrap}tr
 <li><a href="#tests">受入試験</a></li>
 <li><a href="#next">確定までの手順</a></li>
 </ol></nav></details>
-<main class="page" id="main"><header class="hero"><p class="eyebrow">DimensionDesk / Windows 11</p><h1>要件定義案</h1><p class="lede">人間が入力を続けながら、既存のComputer Useで別の作業を進められる条件を定める。</p><dl class="document-contract"><div><dt>状態</dt><dd>調査済み・実証前</dd></div><div><dt>対象</dt><dd>Windows 11 x64</dd></div><div><dt>対象外</dt><dd>実装方式の決定</dd></div><div><dt>最終確認</dt><dd>2026-12-26</dd></div></dl></header>
+<main class="page" id="main"><header class="hero"><p class="eyebrow">DimensionDesk / Windows 11</p><h1>要件定義案</h1><p class="lede">人間が入力を続けながら、既存のComputer Useで別の作業を進められる条件を定める。</p><dl class="document-contract"><div><dt>状態</dt><dd>実証中・独立操作は未達</dd></div><div><dt>対象</dt><dd>Windows 11 x64</dd></div><div><dt>対象外</dt><dd>実装方式の決定</dd></div><div><dt>最終確認</dt><dd>2026-12-26</dd></div></dl></header>
 <section class="section section--wide" id="scope">
 <header class="section__header"><p class="section__label">01</p><h2>適用範囲</h2></header>
 <p>同じPCにあるファイルとインストール済みアプリを使い、人間と複数のエージェントがそれぞれの作業を進める。仮想マシンを個別に用意せず、同じ対話セッションで成立するかを調べる。</p><p>この文書でいう「作業」は、一つの依頼と、操作を許可されたウィンドウ群の組を指す。「背景」は、通常表示のウィンドウが前面にない状態を指す。最小化、画面ロック、撮影保護は区別する。</p><p class="callout">承認者と開発者は、R01〜R10を製品の必須要求として読み、初版の適用範囲を次節で確認する。安全条件と作業継続が競合したら停止を優先する。停止だけで機能試験に合格とはしない。</p>
@@ -217,7 +217,7 @@ body{overflow-wrap:anywhere}table{min-width:40rem}tbody th{white-space:nowrap}tr
 </section>
 <section class="section section--wide" id="requirements">
 <header class="section__header"><p class="section__label">03</p><h2>製品要件</h2></header>
-<div class="table-wrap"><table><caption>要求の正本。すべて実機での合否は未判定。</caption>
+<div class="table-wrap"><table><caption>要求の正本。実機の観測結果は第5章に記載。</caption>
 <thead><tr><th scope="col">ID</th><th scope="col">項目</th><th scope="col">満たす条件</th><th scope="col">合否の見分け方</th></tr></thead>
 <tbody>
 <tr id="R01"><th scope="row">R01</th><td>互換性</td><td>公式サイトからインストールしたCodexとClaude Desktopを普段どおり起動し、標準のComputer Useから操作する。エージェントのソース、実行ファイル、設定、ツール定義を変えず、専用MCPの追加を求めない。</td><td>専用ビルド、特別な起動手順、会話ごとのツール設定を要求しない。通常の依頼と承認で開始できる。導入前後の配布物・設定に本製品による変更がない。</td></tr>
@@ -247,7 +247,40 @@ body{overflow-wrap:anywhere}table{min-width:40rem}tbody th{white-space:nowrap}tr
 </section>
 <section class="section section--wide" id="tests">
 <header class="section__header"><p class="section__label">05</p><h2>受入試験</h2></header>
-<p>実データを含まない画面で、操作者ごとに異なる模擬データを使う。別の作業の通知が画像に混ざると、外部へ送られ、会話履歴に残り得る。停止後も送信済みの画像は回収できるとは限らない。</p><div class="table-wrap"><table><caption>試験案。全件未実施。</caption>
+<h3 id="poc">2026年12月26日の実機試験</h3>
+<p>Windows 11 Home ビルド26300、Codex 26.1218.6710.0、Claude Desktop 20.3155.1で確認した。第4章の配布ファイル調査と、今回動かしたClaudeの版は異なる。</p>
+<p><strong>R03の独立操作を保証できない。</strong> Windows 11で人間がメモ帳に入力中、Claudeが電卓を操作し、CodexからペイントへTabを送った。14時28分39秒897に送信を始め、40秒108に前面が、40秒119にフォーカスがペイントに移った。時刻は日本時間。入力先を奪った時点でこの構成は不合格とした。</p>
+<p>そこで、操作を依頼する製品と、操作を受けるアプリの影響を分けて調べた。<code>poc/TargetWindow.cs</code> は人間用と製品ごとの試験窓を別プロセスで開く。窓名の「Codex」「Claude」は操作先の名前であり、<code>poc/Program.cs</code> から直接 UI Automation を呼ぶ比較試験には、両製品は参加しない。</p>
+<div class="table-wrap"><table><caption>入力経路ごとの観測。人間の入力内容は保存しない。</caption>
+<thead><tr><th scope="col">操作元</th><th scope="col">操作と結果</th><th scope="col">判定の限界</th></tr></thead><tbody>
+<tr><th scope="row">自作クライアントで自動フォーカスを比較</th><td>同じC++クライアントで両窓に別々の値を設定し、各ボタンを1回実行した。15時07分44秒に無効で開始した試行では前面・フォーカス変化とも0件。15時08分に有効にした試行では前面変化7件、フォーカス変化5件を記録した。いずれも値と回数は正しかった。</td><td>各条件1試行。人間用の欄は空で、2つのワーカーは試験用。実際の製品の入力経路、物理キーや任意の座標へのクリックについては判定できない。</td></tr>
+<tr><th scope="row">Claudeの標準Computer Use</th><td>15時05分30秒969〜32秒799に加算を2から3へ、33秒995〜36秒287に値を <code>POC-Claude-VALUE</code> から <code>POC-Claude-LIVE</code> へ変更した。試験側でも両結果を確認した。約10ミリ秒ごとの観測で人間用の前面、フォーカス、ポインタ位置に変化はなかった。</td><td>対象窓の撮影とUI Automationによる操作に限った成功。測定間隔より短い変化は否定できない。人間はこの間に入力しておらず、IMEによる変換やキー送信も試していない。</td></tr>
+<tr><th scope="row">Codexの別会話で値を設定</th><td>15時01分09秒360から10秒127の間に値を変更し、変更後の値と入力欄のフォーカスを確認した。同09秒801に試験窓が前面に出た。</td><td>開始時の前面は試験窓以外。前の試行と時間をずらした再現試験で、2会話の同時操作は評価していない。</td></tr>
+<tr><th scope="row">Codexの標準Computer Use</th><td>14時58分53秒387から同728までに <code>set_value</code> でCodex用入力欄を変更した。同488に前面が人間用からCodex用へ切り替わった。指定値を読み戻した。</td><td>約10ミリ秒ごとの観測でポインタ移動は検出しなかったが、前面を維持できず不合格。人間はこの間に入力していない。</td></tr>
+<tr><th scope="row">UI Automationで両操作</th><td>14時57分52秒、両窓で固有の値と加算1回を確認した。前面のイベントは6件、人間の欄以外へのフォーカス移動は5件だった。</td><td>2つの処理を並行して開始した。各操作の成功だけでは、人間が作業を継続できるとはいえない。</td></tr>
+<tr><th scope="row">UI Automationでボタンを実行</th><td>両方とも1回加算した。14時55分31秒852から前面変化を6件、同859からボタンへのフォーカス移動を4件記録した。</td><td>文字入力を省いても人間の入力先を維持できなかった。</td></tr>
+<tr><th scope="row">UI Automationで値を設定</th><td>両方の入力欄で設定値を確認した。14時54分21秒972にClaude用、同977にCodex用の窓が前面に出た。入力欄へのフォーカス移動も同978と同979に記録した。</td><td>このWinFormsの入力欄では不合格。別のアプリや入力欄については個別の検証が必要。</td></tr>
+<tr><th scope="row">Codexの別会話</th><td>試験窓を一意に選び、加算ボタンを要素名で指定した。ツールは幅364、高さ222の窓に対して座標（−286, 164）を範囲外として拒否した。</td><td>初期版の回数表示は操作前後とも1だった。ラベル名の更新に問題があり、加算の成否は確定できない。</td></tr>
+</tbody></table></div>
+<p><a href="https://learn.microsoft.com/en-us/windows/win32/api/uiautomationclient/nf-uiautomationclient-iuiautomation2-get_autosetfocus">MicrosoftのAutoSetFocus仕様</a>によると、UI Automationは既定で値の設定やボタンの実行前に操作対象へフォーカスを移す。試験用クライアントでこの動作を変更しても、各製品が使用するクライアントには反映されない。</p>
+<details><summary>試験用クライアントで自動フォーカスの影響を再測定する</summary>
+<p>Windows 11で .NET 9 SDK、Visual StudioのC++開発環境、Windows SDK、CMakeを使う。作業場所はリポジトリ直下。以下はPowerShellで実行する。ビルドに成功すると、試験用の実行ファイルと比較用の実行ファイルが同じ出力先にできる。</p>
+<pre><code>Set-Location D:\work\DimensionDesk
+cmake -S poc/autosetfocus -B poc/bin/autosetfocus-build -A x64
+cmake --build poc/bin/autosetfocus-build --config Release
+dotnet build poc/DimensionDesk.Poc.csproj -c Release
+$dir = 'poc/bin/Release/net9.0-windows'
+Copy-Item poc/bin/autosetfocus-build/Release/DimensionDesk.Poc.AutoSetFocus.exe $dir
+$app = (Resolve-Path "$dir/DimensionDesk.Poc.exe").Path
+Start-Process $app -ArgumentList '--start' -Wait</code></pre>
+<p>試験窓が3つ開く。次のブロックを実行したら5秒以内に「人間」の入力欄をクリックし、結果が出るまで操作を止める。初期状態やフォーカスが異なる場合は試験を開始しない。自動フォーカスを有効にする比較では <code>false</code> を <code>true</code> に変え、試験窓を開き直してから測定する。</p>
+<pre><code>Start-Sleep -Seconds 5
+Start-Process $app -ArgumentList "--probe-native false `"$app`"" -WindowStyle Hidden -Wait
+Get-Content "$env:TEMP\DimensionDesk.Poc.result.txt"
+Start-Process $app -ArgumentList '--stop' -Wait</code></pre>
+<p>成功条件は各欄の指定値と各ボタンの加算1回を確認し、人間用の前面と入力欄のフォーカスを保つこと。ポインタは始点と終点だけを比較する。終了操作も結果ファイルを上書きするので、終了前に読み取る。値だけなら <code>--probe-value-native</code>、ボタンだけなら <code>--probe-invoke-native</code> を使う。</p></details>
+<h3>製品の受入条件</h3>
+<p>実データを含まない画面で、操作者ごとに異なる模擬データを使う。別の作業の通知が画像に混ざると、外部へ送られ、会話履歴に残り得る。停止後も送信済みの画像は回収できるとは限らない。</p><div class="table-wrap"><table><caption>受入条件。部分試験だけで製品全体を合格にしない。</caption>
 <thead><tr><th scope="col">試験</th><th scope="col">要求</th><th scope="col">条件と操作</th><th scope="col">確認する結果</th></tr></thead>
 <tbody>
 <tr id="T01"><th scope="row">T01</th><td>R01–03・08</td><td>各製品を単独で確認後、人間が操作中に①CodexとClaude Desktop各1会話、②Codexの別々の2会話、③Claude Desktopの別々の2会話を試す。各会話で異なる値の読み取りと入力を重ねる。</td><td>会話、実行プロセス、対象、操作時刻、承認と結果の対応を確認する。3組ともR02〜R09を満たすこと。会話の待ち行列化や他の会話への混入は不合格。帰属を示せなければ初版の合格を出さない。</td></tr>
