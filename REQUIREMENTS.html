@@ -264,6 +264,14 @@ $v2 = (Get-Content $file -Raw | ConvertFrom-Json -AsHashtable -Depth 100).defini
 $v2.ComputerUseWindowsConfig.properties.Keys
 $v2.ComputerUseWindowsRequirements.properties.Keys</code></pre>
 <p>上位の管理要件には <code>allowLockedComputerUse</code> もあるが、公式案内はロック中の操作をmacOS向けとしている。実験機能の <code>dynamicTools</code> は会話にツールを追加する仕組みであり、既存の入力先を切り替える機能は確認できなかった。</p></details>
+<h4>同じ製品の2会話での競合</h4>
+<p>Codexの2会話からWindowsの窓一覧を取得し、電卓が存在するかを確認した。各会話で呼び出しの直前と直後に時刻を記録し、同じ予定時刻の組ごとに突き合わせた。両会話のうち後の開始時刻が先の終了時刻より早い場合を重複とした。</p>
+<div class="table-wrap"><table><caption>2026年12月26日、日本時間。件数の単位は2会話で1組。</caption>
+<thead><tr><th scope="col">試験</th><th scope="col">有効な組と開始時刻の差</th><th scope="col">両方成功</th><th scope="col">片方が競合で拒否</th></tr></thead>
+<tbody><tr><th scope="row">DD-PAIR-3（13時57分）</th><td>10組、0〜1ミリ秒差</td><td>0組</td><td>10組。会話Aで7回、Bで3回</td></tr>
+<tr><th scope="row">DD-PAIR-4（13時58分）</th><td>6組、497〜498ミリ秒差</td><td>6組</td><td>0組</td></tr></tbody></table></div>
+<p>DD-PAIR-3の予定12組のうち、片方の開始が間に合わなかった2組を除外した。残る全組で呼び出しが2〜5ミリ秒重なり、ヘルパーが別の要求を処理中と返した。DD-PAIR-4では最初の呼び出しの終了から次の開始まで347〜385ミリ秒の空きがあった。</p>
+<p>この環境では、文字やクリックを送る前の読み取りでも競合した。入力先だけを分けても、拒否された要求は実行されない。異なる値を同時に入力するT01の合格を示す証拠は得られていない。別の実行環境やClaudeについては、この試験から結論を出せない。</p>
 <h4>入力先の実測</h4>
 <p>Windows 11 Home ビルド26300、Codex 26.1218.6710.0、Claude Desktop 20.3155.1で確認した。第4章の配布ファイル調査と、今回動かしたClaudeの版は異なる。</p>
 <p><strong>R03の独立操作を保証できない。</strong> Windows 11で人間がメモ帳に入力中、Claudeが電卓を操作し、CodexからペイントへTabを送った。14時28分39秒897に送信を始め、40秒108に前面が、40秒119にフォーカスがペイントに移った。時刻は日本時間。入力先を奪った時点でこの構成は不合格とした。</p>
